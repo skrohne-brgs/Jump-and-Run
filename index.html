@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Jo und die Energie-Expedition</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="buehne">
+    <canvas id="spiel" width="400" height="240" aria-label="Spielfeld"></canvas>
+  </div>
+
+  <!-- Hinweis-Schild (Tutorial-Texte im Level) -->
+  <div id="hinweis" aria-live="polite"></div>
+
+  <!-- Knöpfe oben rechts -->
+  <div id="obenknoepfe">
+    <button id="knopfPause" title="Pause (P)" aria-label="Pause">II</button>
+  </div>
+
+  <!-- Touch-Steuerung (nur auf Tablets sichtbar) -->
+  <div id="steuerung">
+    <div class="links">
+      <button data-taste="links" aria-label="nach links">&#9664;</button>
+      <button data-taste="rechts" aria-label="nach rechts">&#9654;</button>
+    </div>
+    <div class="rechts">
+      <button data-taste="schlagen" class="b" aria-label="schlagen">B</button>
+      <button data-taste="springen" class="a" aria-label="springen">A</button>
+    </div>
+  </div>
+
+  <!-- Dialoge: Titel, Aufgaben, Laden, Ergebnis -->
+  <div id="overlay"></div>
+
+  <script src="js/fragen.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

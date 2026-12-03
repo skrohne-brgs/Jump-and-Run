@@ -1,0 +1,228 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0f1020;
+  overflow: hidden;
+  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  color: #f4f4f4;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#buehne {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#spiel {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000;
+  box-shadow: 0 0 40px #0008;
+}
+
+/* ---------- Hinweis-Schild ---------- */
+#hinweis {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(90vw, 640px);
+  background: #fff8e1;
+  color: #3a2a12;
+  border: 3px solid #8b5a2b;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: clamp(14px, 2vw, 19px);
+  text-align: center;
+  box-shadow: 0 4px 0 #0005;
+  display: none;
+  z-index: 5;
+}
+#hinweis.sichtbar { display: block; }
+
+/* ---------- Pause-Knopf ---------- */
+#obenknoepfe {
+  position: fixed;
+  top: 8px;
+  right: 10px;
+  z-index: 6;
+  display: none;
+}
+body.imspiel #obenknoepfe { display: block; }
+#obenknoepfe button {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  font-weight: bold;
+  opacity: .8;
+}
+
+/* ---------- Touch-Steuerung ---------- */
+#steuerung { display: none; }
+body.touch.imspiel #steuerung { display: block; }
+#steuerung .links, #steuerung .rechts {
+  position: fixed;
+  bottom: 14px;
+  display: flex;
+  gap: 14px;
+  z-index: 6;
+}
+#steuerung .links { left: 14px; }
+#steuerung .rechts { right: 14px; }
+#steuerung button {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  font-size: 28px;
+  padding: 0;
+  background: #ffffff33;
+  color: #fff;
+  border: 3px solid #ffffff88;
+  box-shadow: none;
+  touch-action: none;
+}
+#steuerung button.a { background: #38b76988; }
+#steuerung button.b { background: #e43b4488; }
+#steuerung button.gedrueckt { background: #ffffffaa; color: #1a1c2c; }
+
+/* ---------- Dialoge ---------- */
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 12, 30, .55);
+  z-index: 20;
+  padding: 12px;
+  box-sizing: border-box;
+}
+#overlay.sichtbar { display: flex; }
+
+.panel {
+  background: #1f2440;
+  border: 4px solid #f2b233;
+  border-radius: 14px;
+  max-width: 760px;
+  width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 18px 22px;
+  box-shadow: 0 8px 0 #0008;
+  font-size: clamp(15px, 2.1vw, 20px);
+  line-height: 1.4;
+  outline: none;
+}
+.panel h1, .panel h2 { margin: 0 0 .4em; color: #ffcd4d; }
+.panel h2 { font-size: 1.35em; }
+.panel p { margin: .45em 0; }
+.panel .unter { color: #94b0c2; margin-top: -.3em; }
+.panel .mini { font-size: .8em; color: #c3cfe0; }
+.panel .zitat { font-style: italic; background: #ffffff12; border-left: 4px solid #f2b233; padding: .4em .8em; border-radius: 4px; }
+.panel .code { font-size: 1.2em; background: #ffffff14; padding: .4em .7em; border-radius: 8px; display: inline-block; }
+.panel .code b { color: #73eff7; letter-spacing: .08em; }
+
+.panel.titel { text-align: center; }
+.logo { font-size: clamp(26px, 5vw, 46px); line-height: 1.05; text-shadow: 0 4px 0 #0008; }
+.logo span { color: #73eff7; }
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 10px;
+  padding: .55em .95em;
+  background: #3b5dc9;
+  color: #fff;
+  box-shadow: 0 4px 0 #29366f;
+}
+button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #29366f; }
+button:disabled { opacity: .45; cursor: default; }
+.hauptknopf { background: #38b764; box-shadow: 0 4px 0 #257149; }
+.hauptknopf:active:not(:disabled) { box-shadow: 0 2px 0 #257149; }
+
+.knoepfe { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+.knoepfe.mitte { justify-content: center; }
+.knoepfe.senkrecht { flex-direction: column; align-items: stretch; }
+
+input[type=text] {
+  font: inherit;
+  font-size: 1.2em;
+  padding: .4em .6em;
+  border-radius: 8px;
+  border: 3px solid #f2b233;
+  width: 100%;
+  box-sizing: border-box;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---------- Aufgaben ---------- */
+.quizkopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.marke { background: #f2b233; color: #1a1c2c; font-weight: bold; padding: .15em .6em; border-radius: 6px; }
+.status { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.herzen { color: #e43b44; font-size: 1.2em; letter-spacing: .05em; }
+.herzen .leer { color: #566c86; }
+.bossleiste { display: inline-flex; align-items: center; gap: 6px; }
+.bossleiste .balken { width: 110px; height: 12px; background: #333c57; border: 2px solid #f4f4f4; border-radius: 4px; overflow: hidden; }
+.bossleiste .balken i { display: block; height: 100%; background: #e43b44; }
+
+.frage { font-size: 1.1em; font-weight: bold; margin: .5em 0 .8em; }
+.antworten { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 600px) { .antworten { grid-template-columns: 1fr; } }
+.antwort {
+  background: #f4f4f4;
+  color: #1a1c2c;
+  text-align: left;
+  box-shadow: 0 4px 0 #94b0c2;
+  display: flex;
+  gap: .6em;
+  align-items: center;
+}
+.antwort:active:not(:disabled) { box-shadow: 0 2px 0 #94b0c2; }
+.antwort .nr { background: #3b5dc9; color: #fff; border-radius: 6px; min-width: 1.6em; text-align: center; font-weight: bold; flex-shrink: 0; }
+.antwort.weg { visibility: hidden; }
+.antwort.gewaehlt { opacity: .35; }
+.joker { background: #b13e53; box-shadow: 0 4px 0 #6e2433; }
+
+.kette {
+  min-height: 2.4em;
+  background: #ffffff12;
+  border: 2px dashed #94b0c2;
+  border-radius: 10px;
+  padding: .5em .7em;
+  margin-bottom: .6em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35em;
+  align-items: center;
+}
+.kette .glied { background: #73eff7; color: #1a1c2c; padding: .15em .5em; border-radius: 6px; font-weight: bold; }
+.kette .pfeil { color: #ffcd4d; font-weight: bold; }
+.kette .leer { color: #94b0c2; font-style: italic; }
+
+.rueck h2 { font-size: 1.5em; }
+.rueck.gut h2 { color: #38d26c; }
+.rueck.schlecht h2 { color: #ff6b6b; }
+.rueck .erkl { background: #ffffff12; padding: .5em .8em; border-radius: 8px; }
+.rueck .folge { font-weight: bold; color: #ffcd4d; }
+
+/* ---------- Laden ---------- */
+.laden { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.ware { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #ffffff10; padding: .6em .8em; border-radius: 10px; }
+.ware button { white-space: nowrap; }
+
+/* ---------- Ergebnis ---------- */
+table.ergebnis { border-collapse: collapse; width: 100%; margin: .5em 0; }
+table.ergebnis td, table.ergebnis th { padding: .3em .5em; border-bottom: 1px solid #ffffff22; text-align: left; }
+table.ergebnis td:last-child, table.ergebnis th:last-child { text-align: right; }
+ul.fehlerliste { margin: .3em 0; padding-left: 1.2em; font-size: .9em; }
