@@ -216,7 +216,7 @@ const WORLDS = [
     ],
     boss: {
       name: "Graf Vergeuder", kurz: "Graf Vergeuder", m: "#7b3f8c", n: "#3e1f47",
-      intro: "„Hahaha! Ich habe alle Energie VERBRAUCHT! Sie ist für immer verschwunden!“ – Jo: „Das kann gar nicht sein!“",
+      intro: "„Hahaha! Ich habe alle Energie VERBRAUCHT! Sie ist für immer verschwunden!“ – {NAME}: „Das kann gar nicht sein!“",
       outro: "„Neiiin! Du hast recht: Energie kann nicht verschwinden – sie wird nur umgewandelt. Die Energie-Kristalle gehören wieder allen!“"
     },
     sequenz: ["start", "schild:1", "gegner", "grube", "waechter", "stacheln", "grubeplatt", "fahne", "mauer", "waechter",

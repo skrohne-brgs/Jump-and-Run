@@ -7,7 +7,7 @@ const Input = (function () {
     ArrowUp: 'springen', KeyW: 'springen', Space: 'springen',
     KeyX: 'schlagen', KeyJ: 'schlagen', KeyK: 'schlagen'
   };
-  let beiPause = null, beiTon = null;
+  let beiPause = null, beiTon = null, beiEnergie = null;
 
   function setze(a, an) {
     if (an && !s[a]) {
@@ -22,6 +22,7 @@ const Input = (function () {
     if (Quiz.sichtbar()) return;
     if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (beiPause) beiPause(); return; }
     if (e.code === 'KeyM') { if (beiTon) beiTon(); return; }
+    if (e.code === 'KeyE') { if (beiEnergie) beiEnergie(); return; }
     const a = tasten[e.code];
     if (!a) return;
     e.preventDefault();
@@ -59,6 +60,7 @@ const Input = (function () {
     schrittEnde() { s.sprungNeu = false; s.schlagNeu = false; },
     istTouch() { return document.body.classList.contains('touch'); },
     beiPause(fn) { beiPause = fn; },
-    beiTon(fn) { beiTon = fn; }
+    beiTon(fn) { beiTon = fn; },
+    beiEnergie(fn) { beiEnergie = fn; }
   };
 })();

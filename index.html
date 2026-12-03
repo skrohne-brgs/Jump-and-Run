@@ -3,20 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>Jo und die Energie-Expedition</title>
+  <title>Jo &amp; Jule und die Energie-Expedition</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="buehne">
-    <canvas id="spiel" width="400" height="240" aria-label="Spielfeld"></canvas>
-  </div>
+    <div id="rahmen">
+      <canvas id="spiel" width="400" height="240" aria-label="Spielfeld"></canvas>
 
-  <!-- Hinweis-Schild (Tutorial-Texte im Level) -->
-  <div id="hinweis" aria-live="polite"></div>
+      <!-- Energieanzeige (Modell: Nullniveau = Boden) -->
+      <div id="energie" aria-hidden="true">
+        <div class="ezeile" data-e="L"><span class="ename">Lageenergie</span><span class="ebalken"><i></i></span><span class="ewert">0 J</span></div>
+        <div class="ezeile" data-e="B"><span class="ename">Bewegungsenergie</span><span class="ebalken"><i></i></span><span class="ewert">0 J</span></div>
+        <div class="ezeile" data-e="S"><span class="ename">Spannenergie</span><span class="ebalken"><i></i></span><span class="ewert">0 J</span></div>
+        <div class="ezeile summe" data-e="Summe"><span class="ename">Summe</span><span class="ebalken"><i></i></span><span class="ewert">0 J</span></div>
+      </div>
 
-  <!-- Knöpfe oben rechts -->
-  <div id="obenknoepfe">
-    <button id="knopfPause" title="Pause (P)" aria-label="Pause">II</button>
+      <!-- Hinweis-Schild (Tutorial-Texte im Level) -->
+      <div id="hinweis" aria-live="polite"></div>
+
+      <!-- Pause-Knopf -->
+      <div id="obenknoepfe">
+        <button id="knopfPause" title="Pause (P)" aria-label="Pause">II</button>
+      </div>
+    </div>
   </div>
 
   <!-- Touch-Steuerung (nur auf Tablets sichtbar) -->

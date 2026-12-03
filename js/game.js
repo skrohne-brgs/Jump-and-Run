@@ -16,8 +16,11 @@ const G = {
   welt: 0, kristalle: 0, herzen: 3, maxHerzen: 3, joker: 0,
   frame: 0, camX: 0, wagenX: 0,
   level: null, spieler: null, partikel: [], pools: null, tiles: null,
-  statistik: [], fehler: [], snapshot: null, hinweisAktiv: -1
+  statistik: [], fehler: [], snapshot: null, hinweisAktiv: -1,
+  figur: 'jo', energieAn: true
 };
+const figurName = () => FIGUREN[G.figur].name;
+const mitName = t => String(t).replace(/\{NAME\}/g, figurName());
 
 /* ---------------- Hilfsfunktionen ---------------- */
 const ueberlapp = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -138,7 +141,7 @@ function ladeLevel(i) {
   G.herzen = G.maxHerzen;
   G.spieler = {
     x: L.spawn.x, y: L.spawn.y, w: 10, h: 18, vx: 0, vy: 0, blick: 1, amBoden: false,
-    schlag: 0, unverwundbar: 0, coyote: 0, sprungPuffer: 0, laufT: 0, anim: 'idle', federt: false, getroffen: null
+    schlag: 0, unverwundbar: 0, coyote: 0, sprungPuffer: 0, laufT: 0, anim: 'idle', federt: false, getroffen: null, feder: null, aua: 0
   };
   L.checkpoint = { x: L.spawn.x, y: L.spawn.y };
   G.camX = 0;
@@ -237,6 +240,8 @@ function schaden(quelle) {
   if (p.unverwundbar > 0 || G.state !== 'spiel') return;
   G.herzen--;
   p.unverwundbar = 90;
+  p.aua = 22;
+  p.feder = null;
   Sound.play('aua');
   p.vy = -4;
   p.vx = (p.x + p.w / 2 < quelle.x + quelle.w / 2) ? -2.5 : 2.5;
@@ -262,6 +267,22 @@ function updateSpieler(p, L) {
 
   if (s.sprungNeu) p.sprungPuffer = 7; else if (p.sprungPuffer > 0) p.sprungPuffer--;
   if (p.amBoden) p.coyote = 6; else if (p.coyote > 0) p.coyote--;
+  // Trampolin: das Tuch gibt kurz nach (Bewegungsenergie -> Spannenergie) und schleudert dann hoch
+  if (p.feder) {
+    const f = p.feder;
+    f.t++;
+    p.vy = 0;
+    bewege(p, L);
+    f.aus = s.springen ? 11.6 : 10.2;
+    if (f.t >= f.dauer) {
+      p.vy = -f.aus; p.feder = null; p.federt = true; p.amBoden = false; p.coyote = 0;
+      Sound.play('trampolin');
+    }
+    p.anim = 'idle';
+    if (p.unverwundbar > 0) p.unverwundbar--;
+    return;
+  }
+
   if (p.sprungPuffer > 0 && p.coyote > 0) {
     p.vy = -PHYS.sprung; p.sprungPuffer = 0; p.coyote = 0; p.amBoden = false;
     Sound.play('sprung');
@@ -273,12 +294,16 @@ function updateSpieler(p, L) {
   if (s.schlagNeu && p.schlag <= 0) { p.schlag = 16; p.getroffen = new Set(); Sound.play('schlag'); }
   if (p.schlag > 0) p.schlag--;
 
+  const warBoden = p.amBoden, vAufprall = p.vy;
   const r = bewege(p, L);
   if (r.boden === 'T') {
-    p.vy = s.springen ? -11.6 : -10.2;
-    p.amBoden = false; p.coyote = 0; p.federt = true;
-    L.bumps.push({ tx: r.bx, ty: r.by, t: 8, runter: true });
-    Sound.play('trampolin');
+    p.feder = { t: 0, dauer: 9, ein: 0.5 * vAufprall * vAufprall, aus: 10.2 };
+    p.vy = 0; p.amBoden = false; p.coyote = 0;
+    L.bumps.push({ tx: r.bx, ty: r.by, t: 18, max: 18, runter: true });
+    if (tileAt(L, r.bx + 1, r.by) === 'T') L.bumps.push({ tx: r.bx + 1, ty: r.by, t: 18, max: 18, runter: true });
+    if (tileAt(L, r.bx - 1, r.by) === 'T') L.bumps.push({ tx: r.bx - 1, ty: r.by, t: 18, max: 18, runter: true });
+  } else if (!warBoden && p.amBoden && vAufprall > 3) {
+    landeEffekt(p, vAufprall);
   }
   if (r.kopf) {
     if (!trefferBlock(L, r.kx, r.ky)) Sound.play('dumpf');
@@ -297,9 +322,25 @@ function updateSpieler(p, L) {
   if (p.unverwundbar > 0) p.unverwundbar--;
 
   // Animation
-  if (!p.amBoden) p.anim = 'sprung';
-  else if (Math.abs(p.vx) > 0.3) { p.laufT += Math.abs(p.vx); p.anim = (Math.floor(p.laufT / 9) % 2) ? 'laufA' : 'laufB'; }
-  else p.anim = 'idle';
+  if (p.aua > 0) { p.aua--; p.anim = 'aua'; }
+  else if (!p.amBoden) p.anim = p.vy < 0 ? 'sprung' : 'fall';
+  else if (Math.abs(p.vx) > 0.3) {
+    p.laufT += Math.abs(p.vx);
+    p.anim = ['lauf1', 'lauf2', 'lauf3', 'lauf2'][Math.floor(p.laufT / 7) % 4];
+  } else p.anim = 'idle';
+}
+
+/* Beim Landen: Staub – und bei harten Landungen kleine Wärmefunken (Bewegungsenergie -> thermische Energie) */
+function landeEffekt(p, v) {
+  const fx = p.x + p.w / 2, fy = p.y + p.h;
+  for (let i = 0; i < 6; i++) {
+    G.partikel.push({ x: fx + (i - 2.5) * 2, y: fy - 1, vx: (i < 3 ? -1 : 1) * (0.4 + Math.random() * 0.8), vy: -Math.random() * 0.4, leben: 14 + Math.random() * 6, farbe: '#e8e0d0', g: 0, gr: 2 });
+  }
+  if (v > 5.5) {
+    for (let i = 0; i < 5; i++) {
+      G.partikel.push({ x: fx + (Math.random() - 0.5) * 10, y: fy - 2, vx: (Math.random() - 0.5) * 0.4, vy: -0.5 - Math.random() * 0.6, leben: 26 + Math.random() * 10, farbe: i % 2 ? '#ff8a1f' : '#ffcd4d', g: 0.005, gr: 1 });
+    }
+  }
 }
 
 function schlagBox(p) {
@@ -448,7 +489,7 @@ async function bossKampf(b) {
   const herzWeg = EINSTELLUNGEN.herzVerlustBeiFehler;
   await Quiz.info({
     titel: W.boss.name,
-    text: `<p class="zitat">${W.boss.intro}</p><p>Beantworte <b>${b.max} Aufgaben</b> richtig, um ${Quiz.esc(W.boss.kurz)} zu besiegen.` +
+    text: `<p class="zitat">${mitName(W.boss.intro)}</p><p>Beantworte <b>${b.max} Aufgaben</b> richtig, um ${Quiz.esc(W.boss.kurz)} zu besiegen.` +
       (herzWeg ? ' Bei jeder falschen Antwort verlierst du ein Herz.' : '') + '</p>',
     knopf: 'Duell starten!'
   });
@@ -569,7 +610,7 @@ async function ergebnis() {
   const fehler = G.fehler.slice(0, 12).map(f => `<li>${Quiz.esc(f.text)}</li>`).join('');
   await Quiz.menue(
     `<h2>Du hast Graf Vergeuder besiegt!</h2>` +
-    `<p>Jo und du habt bewiesen: <b>Energie geht nicht verloren – sie wird umgewandelt.</b></p>` +
+    `<p>${figurName()} und du habt bewiesen: <b>Energie geht nicht verloren – sie wird umgewandelt.</b></p>` +
     `<table class="ergebnis"><tr><th>Welt</th><th>richtig</th></tr>${zeilen}` +
     `<tr><th>Gesamt</th><th>${richtig} / ${gesamt}</th></tr></table>` +
     (fehler ? `<p><b>Diese Aufgaben solltest du dir noch einmal ansehen:</b></p><ul class="fehlerliste">${fehler}</ul>` : '<p><b>Perfekt – keine einzige falsche Antwort!</b></p>') +
@@ -580,7 +621,7 @@ async function ergebnis() {
 
 function steuerungText() {
   return '<p><b>Tastatur</b><br>Laufen: ← → oder A / D<br>Springen: Leertaste, ↑ oder W (länger drücken = höher springen)<br>' +
-    'Schlagen: X oder J<br>Pause: P oder Esc · Ton an/aus: M<br>In Aufgaben: Zahlen 1–4 wählen eine Antwort, Enter = weiter</p>' +
+    'Schlagen: X oder J<br>Pause: P oder Esc · Ton an/aus: M · Energieanzeige an/aus: E<br>In Aufgaben: Zahlen 1–4 wählen eine Antwort, Enter = weiter</p>' +
     '<p><b>Tablet</b><br>◀ ▶ laufen · A springen · B schlagen · II Pause</p>' +
     '<p><b>Tipps</b><br>Zerschlage Mauern und Gegner mit Schlägen oder spring von oben auf Gegner. ' +
     'Goldene Blöcke enthalten Kristalle. Fahnen speichern deinen Fortschritt im Level.</p>';
@@ -593,16 +634,28 @@ async function pause() {
     const r = await Quiz.menue(`<h2>Pause</h2><div class="knoepfe senkrecht">` +
       `<button class="hauptknopf" data-v="weiter" data-enter>Weiterspielen</button>` +
       `<button data-v="ton">Ton: ${Sound.an ? 'an' : 'aus'}</button>` +
+      `<button data-v="energie">Energieanzeige: ${G.energieAn ? 'an' : 'aus'}</button>` +
       `<button data-v="steuerung">Steuerung</button>` +
       `<button data-v="neu">Welt neu starten</button>` +
       `<button data-v="titel">Zum Titelbildschirm</button></div>`);
     if (r.wert === 'ton') { Sound.umschalten(); continue; }
+    if (r.wert === 'energie') { G.energieAn = !G.energieAn; continue; }
     if (r.wert === 'steuerung') { await Quiz.info({ titel: 'Steuerung', text: steuerungText() }); continue; }
     if (r.wert === 'neu') { Object.assign(G, G.snapshot); startWelt(G.welt); return; }
     if (r.wert === 'titel') { titel(); return; }
     weiterSpielen();
     return;
   }
+}
+
+async function figurWaehlen() {
+  const bild = id => SPR.figuren[id].idle.r.toDataURL();
+  const r = await Quiz.menue(
+    `<h2>Mit wem möchtest du spielen?</h2><div class="figuren">` +
+    Object.entries(FIGUREN).map(([id, f]) =>
+      `<button class="figur" data-v="${id}"><img src="${bild(id)}" alt=""><span>${f.name}</span></button>`).join('') +
+    `</div>`, 'titel');
+  G.figur = FIGUREN[r.wert] ? r.wert : 'jo';
 }
 
 async function titel() {
@@ -612,18 +665,19 @@ async function titel() {
   G.welt = 0;
   while (true) {
     const r = await Quiz.menue(
-      `<h1 class="logo">Jo und die<br><span>Energie-Expedition</span></h1>` +
+      `<h1 class="logo">Jo &amp; Jule und die<br><span>Energie-Expedition</span></h1>` +
       `<p>Ein Physik-Jump-and-Run zum Thema Energie</p>` +
       `<div class="knoepfe mitte"><button class="hauptknopf" data-v="start" data-enter>Spiel starten</button>` +
       `<button data-v="code">Code eingeben</button><button data-v="steuerung">Steuerung</button></div>`, 'titel');
     Sound.init();
     if (r.wert === 'start') {
       neuesSpiel();
+      await figurWaehlen();
       await Quiz.info({
         titel: 'Die Geschichte',
         text: '<p>Der fiese <b>Graf Vergeuder</b> hat die Energie-Kristalle des Landes gestohlen. Er prahlt: ' +
           '<i>„Ich verbrauche einfach alle Energie, bis keine mehr übrig ist!“</i></p>' +
-          '<p>Jo ist sich sicher, dass da etwas nicht stimmen kann … Hilf Jo, durch vier Welten zu reisen und den Grafen zu stellen!</p>' +
+          `<p>${figurName()} ist sich sicher, dass da etwas nicht stimmen kann … Hilf ${figurName()}, durch vier Welten zu reisen und den Grafen zu stellen!</p>` +
           '<p>Unterwegs versperren dir <b>Energiewächter</b> den Weg, und am Ende jeder Welt wartet ein <b>Boss</b>. ' +
           'Besiegen kannst du sie nur mit deinem Wissen über Energie.</p>',
         knopf: "Auf geht's!"
@@ -641,6 +695,7 @@ async function titel() {
       const idx = EINSTELLUNGEN.codes.indexOf(code);
       if (idx > 0 && code) {
         neuesSpiel();
+        await figurWaehlen();
         G.kristalle = idx * 15;
         startWelt(idx);
         return;
@@ -854,8 +909,12 @@ function zeichneKacheln(L) {
       } else img = T[ch];
       if (!img) continue;
       let dy = 0;
-      for (const b of L.bumps) if (b.tx === tx && b.ty === ty) dy = (b.runter ? 1 : -1) * Math.round(Math.sin(b.t / 8 * Math.PI) * 4);
+      for (const b of L.bumps) if (b.tx === tx && b.ty === ty) dy = (b.runter ? 1 : -1) * Math.round(Math.sin(b.t / (b.max || 8) * Math.PI) * 4);
       ctx.drawImage(img, tx * TILE, ty * TILE + dy);
+      if (ch === '?') {
+        const g = (G.frame + tx * 13) % 150;
+        if (g < 12) { ctx.fillStyle = '#ffffffb0'; const sx = tx * TILE + 1 + g; ctx.fillRect(sx, ty * TILE + 2 + dy, 1, 12); if (sx + 1 < tx * TILE + 15) ctx.fillRect(sx + 1, ty * TILE + 2 + dy, 1, 12); }
+      }
     }
   }
 }
@@ -916,28 +975,11 @@ function zeichneObjekt(e) {
       break;
     }
     case 'boss': {
-      const W = WORLDS[G.welt];
       const bob = Math.round(Math.sin(fr * 0.05) * 2);
       const x = Math.round(e.x), y = Math.round(e.y) + bob;
       const getroffen = G.frame - e.trefferFrame < 40;
       if (getroffen && Math.floor(fr / 3) % 2) break;
-      ctx.drawImage(SPR.boss[G.welt], x, y, 48, 48);
-      // Zubehör je Welt
-      if (W.deko === 'wald') {
-        ctx.fillStyle = '#38b764'; ctx.fillRect(x + 12, y - 4, 8, 6); ctx.fillRect(x + 26, y - 6, 10, 8); ctx.fillRect(x + 20, y - 8, 6, 6);
-        ctx.fillStyle = '#257149'; ctx.fillRect(x + 14, y - 2, 4, 2); ctx.fillRect(x + 28, y - 3, 6, 2);
-      } else if (W.deko === 'berge') {
-        ctx.fillStyle = '#ffcd4d'; ctx.fillRect(x + 14, y - 2, 20, 4);
-        ctx.fillRect(x + 14, y - 8, 4, 6); ctx.fillRect(x + 22, y - 10, 4, 8); ctx.fillRect(x + 30, y - 8, 4, 6);
-        ctx.fillStyle = '#e43b44'; ctx.fillRect(x + 23, y - 6, 2, 2);
-      } else if (W.deko === 'stadt') {
-        ctx.fillStyle = '#94b0c2'; ctx.fillRect(x + 23, y - 10, 2, 10);
-        ctx.fillStyle = fr % 20 < 10 ? '#ffcd4d' : '#f4f4f4'; ctx.fillRect(x + 21, y - 14, 6, 5);
-      } else {
-        ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x + 10, y - 2, 28, 4); ctx.fillRect(x + 15, y - 16, 18, 14);
-        ctx.fillStyle = '#e43b44'; ctx.fillRect(x + 15, y - 6, 18, 3);
-        ctx.fillStyle = '#ffcd4d'; ctx.fillRect(x + 31, y + 12, 1, 12);
-      }
+      ctx.drawImage(SPR.boss[G.welt][Math.floor(fr / 30) % 2], x, y);
       break;
     }
   }
@@ -945,8 +987,10 @@ function zeichneObjekt(e) {
 
 function zeichneSpieler(p) {
   if (p.unverwundbar > 0 && Math.floor(G.frame / 4) % 2) return;
-  const spr = SPR.spieler[p.anim] || SPR.spieler.idle;
-  const sx = Math.round(p.x - 3), sy = Math.round(p.y - 2);
+  const set = SPR.figuren[G.figur];
+  const spr = set[p.anim] || set.idle;
+  const dip = p.feder ? Math.round(Math.sin(p.feder.t / 18 * Math.PI) * 4) : 0;
+  const sx = Math.round(p.x - 3), sy = Math.round(p.y - 2) - (p.anim === 'lauf2' ? 1 : 0) + dip;
   ctx.drawImage(p.blick > 0 ? spr.r : spr.l, sx, sy);
   if (p.schlag > 2) {
     const raus = p.schlag > 8 ? 3 : 1;
@@ -984,6 +1028,41 @@ function render() {
   zeichneHUD();
 }
 
+/* ---------------- Energieanzeige ----------------
+   Modell: Nullniveau der Lageenergie ist die Oberkante des Bodens.
+   Lageenergie ~ g·h, Bewegungsenergie ~ ½·v², umgerechnet mit einem festen Faktor in Joule.
+   Im Flug bleibt die Summe (ohne Luftwiderstand) gleich. */
+const E_FAKTOR = 28, E_MAX = 2200;
+const energieEl = document.getElementById('energie');
+const eTeile = {};
+energieEl.querySelectorAll('[data-e]').forEach(z => { eTeile[z.dataset.e] = { b: z.querySelector('i'), w: z.querySelector('.ewert'), alt: -1 }; });
+function energien(p) {
+  const h = Math.max(0, 13 * TILE - (p.y + p.h));
+  // Die Spielphysik rechnet in Einzelschritten; mit vy + g/2 bleibt die Summe im Flug exakt erhalten.
+  const vy = p.amBoden ? 0 : p.vy + PHYS.grav / 2;
+  let L = PHYS.grav * h, B = 0.5 * (p.vx * p.vx + vy * vy), S = 0;
+  if (p.feder) {
+    const k = Math.min(1, p.feder.t / p.feder.dauer);
+    B = 0.5 * p.vx * p.vx + p.feder.ein * (1 - k);
+    S = 0.5 * p.feder.aus * p.feder.aus * k;
+  }
+  return { L: L * E_FAKTOR, B: B * E_FAKTOR, S: S * E_FAKTOR };
+}
+function zeigeEnergie() {
+  const an = G.energieAn && G.level && (G.state === 'spiel' || G.state === 'pause');
+  energieEl.classList.toggle('sichtbar', !!an);
+  if (!an) return;
+  const e = energien(G.spieler);
+  e.Summe = e.L + e.B + e.S;
+  for (const k of ['L', 'B', 'S', 'Summe']) {
+    const v = Math.round(e[k] / 10) * 10, t = eTeile[k];
+    if (v === t.alt) continue;
+    t.alt = v;
+    t.b.style.width = Math.min(100, v / E_MAX * 100) + '%';
+    t.w.textContent = v + ' J';
+  }
+}
+
 /* ---------------- Hauptschleife ---------------- */
 let letzte = performance.now(), akku = 0;
 const SCHRITT = 1000 / 60;
@@ -997,6 +1076,7 @@ function schleife(jetzt) {
     akku -= SCHRITT;
   }
   render();
+  zeigeEnergie();
   requestAnimationFrame(schleife);
 }
 
@@ -1004,6 +1084,7 @@ function groesse() {
   const s = Math.min(innerWidth / VW, innerHeight / VH);
   canvas.style.width = Math.floor(VW * s) + 'px';
   canvas.style.height = Math.floor(VH * s) + 'px';
+  document.getElementById('rahmen').style.fontSize = Math.max(10, Math.min(18, VW * s / 400 * 5.2)) + 'px';
 }
 
 /* ---------------- Start ---------------- */
@@ -1012,6 +1093,7 @@ groesse();
 addEventListener('resize', groesse);
 Input.beiPause(pause);
 Input.beiTon(() => Sound.umschalten());
+Input.beiEnergie(() => { G.energieAn = !G.energieAn; });
 document.getElementById('knopfPause').addEventListener('click', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'spiel') pause(); });
 requestAnimationFrame(schleife);

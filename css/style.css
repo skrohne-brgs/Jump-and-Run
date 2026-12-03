@@ -26,19 +26,23 @@ html, body {
   box-shadow: 0 0 40px #0008;
 }
 
+#rahmen { position: relative; line-height: 1.2; }
+#spiel { display: block; }
+
 /* ---------- Hinweis-Schild ---------- */
 #hinweis {
-  position: fixed;
-  top: 12px;
+  position: absolute;
+  bottom: 16%;
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(90vw, 640px);
+  width: max-content;
+  max-width: 62%;
   background: #fff8e1;
   color: #3a2a12;
   border: 3px solid #8b5a2b;
   border-radius: 10px;
-  padding: 8px 14px;
-  font-size: clamp(14px, 2vw, 19px);
+  padding: .5em .9em;
+  font-size: 1.15em;
   text-align: center;
   box-shadow: 0 4px 0 #0005;
   display: none;
@@ -46,21 +50,49 @@ html, body {
 }
 #hinweis.sichtbar { display: block; }
 
+/* ---------- Energieanzeige ---------- */
+#energie {
+  position: absolute;
+  top: 1.5%;
+  right: 4.2em;
+  width: 19.5em;
+  background: #1a1c2cd0;
+  border-radius: .5em;
+  padding: .4em .6em;
+  display: none;
+  z-index: 4;
+  pointer-events: none;
+}
+#energie.sichtbar { display: block; }
+.ezeile { display: grid; grid-template-columns: 9.6em 1fr 3.9em; align-items: center; gap: .4em; margin: .15em 0; }
+.ename { white-space: nowrap; }
+.ewert { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ebalken { height: .8em; background: #ffffff1f; border-radius: .2em; overflow: hidden; }
+.ebalken i { display: block; height: 100%; width: 0; transition: width .06s linear; }
+[data-e=L] i { background: #41a6f6; }
+[data-e=B] i { background: #ff8a1f; }
+[data-e=S] i { background: #38d26c; }
+.summe { border-top: 1px solid #ffffff40; padding-top: .2em; font-weight: bold; }
+.summe i { background: #f4f4f4; }
+
 /* ---------- Pause-Knopf ---------- */
 #obenknoepfe {
-  position: fixed;
-  top: 8px;
-  right: 10px;
+  position: absolute;
+  top: 1.5%;
+  right: 1%;
   z-index: 6;
   display: none;
 }
 body.imspiel #obenknoepfe { display: block; }
 #obenknoepfe button {
-  width: 42px;
-  height: 42px;
+  width: 2.8em;
+  height: 2.8em;
+  min-width: 36px;
+  min-height: 36px;
   padding: 0;
+  font-size: 1em;
   font-weight: bold;
-  opacity: .8;
+  opacity: .85;
 }
 
 /* ---------- Touch-Steuerung ---------- */
@@ -226,3 +258,10 @@ table.ergebnis { border-collapse: collapse; width: 100%; margin: .5em 0; }
 table.ergebnis td, table.ergebnis th { padding: .3em .5em; border-bottom: 1px solid #ffffff22; text-align: left; }
 table.ergebnis td:last-child, table.ergebnis th:last-child { text-align: right; }
 ul.fehlerliste { margin: .3em 0; padding-left: 1.2em; font-size: .9em; }
+
+/* ---------- Figurenwahl ---------- */
+.figuren { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.figur { display: flex; flex-direction: column; align-items: center; gap: 8px; background: #ffffff14; box-shadow: 0 4px 0 #0006; padding: 14px 22px; min-width: 150px; }
+.figur img { width: 96px; height: 120px; image-rendering: pixelated; }
+.figur span { font-size: 1.2em; font-weight: bold; }
+.figur:hover { background: #ffffff26; }

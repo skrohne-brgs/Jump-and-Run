@@ -1,6 +1,14 @@
-# Jo und die Energie-Expedition
+# Jo & Jule und die Energie-Expedition
 
 Ein Jump-and-Run für den Physikunterricht in Klasse 7 zum Thema **Energie**. Statt nur zu kämpfen, lösen die Schülerinnen und Schüler an Zwischengegnern („Energiewächtern“) und in Bossduellen Physikaufgaben.
+
+## Besonderheiten
+- **Wählbare Figur:** Vor dem Start wählen die Lernenden zwischen Jo und Jule.
+- **Energieanzeige:** Oben rechts zeigen Balken live die Lage-, Bewegungs- und Spannenergie der Spielfigur und deren Summe (in J). Ein- und ausschalten lässt sie sich mit der Taste E oder im Pause-Menü.
+  - **Im Sprung** wandelt sich Bewegungsenergie in Lageenergie um und zurück, die Summe bleibt konstant.
+  - **Bei der Landung** fällt die Summe. Kleine Wärmefunken zeigen, dass die Energie in thermische Energie umgewandelt wurde.
+  - **Auf dem Trampolin** gibt das Tuch kurz nach, die Bewegungsenergie wird zu Spannenergie. Die Summe steigt dabei, weil sich die Figur zusätzlich mit den Beinen abdrückt: Sie setzt chemische Energie aus ihrer Nahrung ein. Das ist ein guter Anlass für ein Unterrichtsgespräch.
+  - **Modellannahmen:** Das Nullniveau der Lageenergie ist der Boden, und die Joule-Werte sind mit einem festen Umrechnungsfaktor im Modell berechnet.
 
 ## Starten
 - **`index.html` doppelklicken.** Das Spiel läuft in jedem aktuellen Browser (Chrome, Edge, Firefox, Safari), auch offline.
